@@ -1,77 +1,584 @@
-body {
-    font-family: Arial, sans-serif;
-    background-color: #f9f9f9;
+
+/* ==============================
+   1. Global
+============================== */
+
+* {
     margin: 0;
     padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --background: #222831;
+    --surface: #31363f;
+    --surface-light: #3d444f;
+    --primary: #76abae;
+    --primary-hover: #91c2c4;
+
+    --text: #eeeeee;
+    --subtext: #aeb6c2;
+
+    --border: #4a515c;
+    --success: #76abae;
+    --danger: #e17b7b;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    min-height: 100vh;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+}
+
+
+/* ==============================
+   2. Header
+============================== */
+
+header {
+    height: 72px;
+    padding: 0 8%;
+
+    display: flex;
     align-items: center;
-    height: 100vh;
+    justify-content: space-between;
+
+    border-bottom: 1px solid var(--border);
 }
 
-.container {
-    background-color: #ffffff;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    padding: 10px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    width: 90%;
-    max-width: 700px;
+.logo {
+    font-size: 21px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
 }
 
-h1 {
+.logo span {
+    color: var(--primary);
+}
+
+.header-info {
+    color: var(--subtext);
+    font-size: 13px;
+}
+
+
+/* ==============================
+   3. Main Layout
+============================== */
+
+main {
+    width: min(1000px, 90%);
+    margin: 65px auto;
+    flex: 1;
+}
+
+.intro {
+    margin-bottom: 35px;
+}
+
+.intro h1 {
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+.intro p {
+    color: var(--subtext);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+}
+
+
+/* ==============================
+   4. Panel
+============================== */
+
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 25px;
+}
+
+.panel h2 {
+    font-size: 17px;
+    margin-bottom: 20px;
+}
+
+
+/* ==============================
+   5. Image Upload
+============================== */
+
+.upload-area {
+    position: relative;
+    min-height: 320px;
+
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+    overflow: hidden;
+
+    padding: 15px;
+
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease,
+        transform 0.2s ease;
+}
+
+.upload-area:hover {
+    border-color: var(--primary);
+    background: rgba(118, 171, 174, 0.05);
+}
+
+/* Drag & Drop */
+
+.upload-area.drag-over {
+    border-color: var(--primary);
+    background: rgba(118, 171, 174, 0.12);
+    transform: scale(1.01);
+}
+
+/* Upload Placeholder */
+
+.upload-placeholder {
     text-align: center;
-    color: #333;
+}
+
+.upload-icon {
+    font-size: 42px;
+    color: var(--primary);
+    margin-bottom: 15px;
+}
+
+.upload-placeholder p {
+    color: var(--subtext);
+    font-size: 14px;
+    margin-bottom: 7px;
+}
+
+.upload-placeholder strong {
+    color: var(--primary);
+}
+
+.upload-format {
+    margin-top: 12px;
+    font-size: 12px !important;
+    opacity: 0.6;
+}
+
+/* File Input */
+
+#fileInput {
+    display: none;
+}
+
+/* Image Preview */
+
+#preview {
+    display: none;
+
+    max-width: 100%;
+    max-height: 280px;
+
+    object-fit: contain;
+    border-radius: 6px;
+
+    pointer-events: none;
+}
+#removeImage {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+
+    width: 32px;
+    height: 32px;
+
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+
+    font-size: 22px;
+    cursor: pointer;
+    z-index: 10;
+
+    transition: background 0.2s, transform 0.2s;
+}
+
+#removeImage:hover {
+    background: #e74c3c;
+    transform: scale(1.1);
+}
+/* File Name */
+
+.file-name {
+    margin-top: 12px;
+
+    color: var(--subtext);
+    font-size: 12px;
+
+    word-break: break-all;
+    min-height: 15px;
+}
+
+
+/* ==============================
+   6. Classify Button
+============================== */
+
+#classifyButton {
+    width: 100%;
+    margin-top: 18px;
+    padding: 14px;
+
+    background: var(--primary);
+    color: var(--background);
+
+    font-size: 15px;
+    font-weight: bold;
+
+    border: none;
+    border-radius: 7px;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease,
+        opacity 0.2s ease;
+}
+
+#classifyButton:not(:disabled):hover {
+    background: var(--primary-hover);
+    transform: translateY(-2px);
+}
+
+#classifyButton:active {
+    transform: translateY(0);
+}
+
+#classifyButton:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+
+/* ==============================
+   7. Result Placeholder
+============================== */
+
+.result-content {
+    min-height: 320px;
+}
+
+.result-placeholder {
+    min-height: 320px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+}
+
+.result-icon {
+    font-size: 42px;
+    color: var(--primary);
+    margin-bottom: 15px;
+}
+
+.result-placeholder p {
+    color: var(--subtext);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+
+/* ==============================
+   8. Loading
+============================== */
+
+.loading {
+    min-height: 320px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+}
+
+.loading[hidden],
+.prediction[hidden] {
+    display: none;
+}
+
+.loading p {
+    color: var(--subtext);
+    font-size: 13px;
+}
+
+.spinner {
+    width: 42px;
+    height: 42px;
+
+    border: 4px solid var(--border);
+    border-top-color: var(--primary);
+
+    border-radius: 50%;
+
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+/* ==============================
+   9. Prediction Result
+============================== */
+
+.prediction {
+    padding: 10px 0;
+}
+
+.result-label {
+    color: var(--subtext);
+    font-size: 13px;
     margin-bottom: 10px;
 }
 
-.input-section, .output-section {
-    margin-bottom: 5px; /* 텍스트박스와 다른 요소 간의 여백 */
-    margin-right: 20px;
-    padding: 10px; /* 내부 여백 추가 */
+.prediction h3 {
+    font-size: 28px;
+    color: var(--primary);
+    margin-bottom: 30px;
+    word-break: break-word;
 }
 
-label {
-    font-size: 14px; /* 폰트 크기를 12px로 설정 */
-    color: rgb(30, 30, 51); /* 폰트 색상을 파란색으로 설정 */
-    font-weight: bold; /* 폰트를 굵게 설정 */
+/* Confidence */
+
+.confidence-header {
+    display: flex;
+    justify-content: space-between;
+
+    font-size: 13px;
+    margin-bottom: 10px;
 }
 
-textarea {
+.confidence-header span:first-child {
+    color: var(--subtext);
+}
+
+#confidenceValue {
+    color: var(--primary);
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-bar {
     width: 100%;
-    padding: 10px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    resize: none;
+    height: 9px;
+
+    background: var(--surface-light);
+    border-radius: 10px;
+
+    overflow: hidden;
+}
+
+#confidenceBar {
+    width: 0%;
+    height: 100%;
+
+    background: var(--primary);
+    border-radius: 10px;
+
+    transition: width 0.5s ease;
+}
+
+
+/* ==============================
+   10. Other Predictions
+============================== */
+
+.other-results {
+    margin-top: 35px;
+}
+
+.other-results h4 {
+    font-size: 14px;
+    margin-bottom: 18px;
+}
+
+#probabilityList {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.probability-item {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.probability-header {
+    display: flex;
+    justify-content: space-between;
+
     font-size: 12px;
-    margin-top: 10px; /* 텍스트박스 위쪽 여백 */
-    margin-bottom: 10px; /* 텍스트박스 아래쪽 여백 */
-    display: block;
 }
 
-textarea:focus {
-    outline: none;
-    border-color: #007BFF;
-    box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
+.probability-header span:first-child {
+    color: var(--subtext);
 }
 
-button {
-    display: block;
-    width: auto; /* 가로 크기를 내용에 맞게 조정 */
-    padding: 10px 20px; /* 버튼 내부 여백 */
-    background-color: #007BFF;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    font-size: 16px;
-    cursor: pointer;
-    margin: 0 auto; /* 버튼을 가운데 정렬 */    
+.probability-header span:last-child {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
 }
 
-button:hover {
-    background-color: #0056b3;
+.probability-bar {
+    width: 100%;
+    height: 6px;
+
+    background: var(--surface-light);
+    border-radius: 10px;
+
+    overflow: hidden;
 }
 
-button:active {
-    background-color: #004085;
+.probability-fill {
+    height: 100%;
+    width: 0%;
+
+    background: var(--primary);
+    border-radius: 10px;
+
+    transition: width 0.5s ease;
+}
+
+
+/* ==============================
+   11. Model Information
+============================== */
+
+.model-panel {
+    margin-top: 22px;
+}
+
+.model-info {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.model-info > div {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+
+    padding: 15px;
+
+    background: var(--surface-light);
+    border-radius: 8px;
+}
+
+.info-label {
+    font-size: 12px;
+    color: var(--subtext);
+}
+
+.model-info strong {
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+
+/* ==============================
+   12. Footer
+============================== */
+
+footer {
+    padding: 25px;
+    border-top: 1px solid var(--border);
+
+    text-align: center;
+
+    color: var(--subtext);
+    font-size: 12px;
+}
+
+
+/* ==============================
+   13. Responsive
+============================== */
+
+@media (max-width: 768px) {
+
+    header {
+        padding: 0 5%;
+    }
+
+    main {
+        width: 90%;
+        margin: 40px auto;
+    }
+
+    .intro h1 {
+        font-size: 26px;
+    }
+
+    .workspace {
+        grid-template-columns: 1fr;
+    }
+
+    .model-info {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+}
+
+@media (max-width: 400px) {
+
+    .header-info {
+        font-size: 11px;
+    }
+
+    .logo {
+        font-size: 17px;
+    }
+
+    .panel {
+        padding: 18px;
+    }
+
+    .model-info {
+        grid-template-columns: 1fr;
+    }
+
 }

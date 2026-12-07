@@ -1,33 +1,141 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>한자를 한글로 변환</title>
-    <link rel="stylesheet" href="css/main.css">
-    <script>
-        function convertToHangul() {
-            const inputText = document.getElementById('inputText').value;
-            // 간단한 예: 한자를 한글로 변환하는 로직 (실제 로직은 서버 또는 라이브러리 필요)
-            const convertedText = "변환된 문자열";
-            document.getElementById('outputText').value = convertedText;
-        }
-    </script>
+
+    <title>Game Classifier | CNN</title>
+
+    <link rel="stylesheet" href="/css/main.css?v=4">
+    <script src="/js/script.js?v=3" defer></script>
 </head>
+
 <body>
-    <div class="container">
-        <h1>한자를 한글로 변환하기</h1>
-        <div class="input-section">
-            <label for="inputText">한자가 포함된 문자열 입력:</label><br>
-            <textarea id="inputText" rows="8" cols="50" placeholder="여기에 한자를 입력하세요"></textarea>
+    <header>
+        <div class="logo">
+            GAME<span>CLASSIFIER</span>
         </div>
-        <div class="button-section">
-            <button onclick="convertToHangul()">한글로 변환하기</button>
+
+        <div class="header-info">
+            CNN Image Classification
         </div>
-        <div class="output-section">
-            <label for="outputText">변환된 문자열:</label><br>
-            <textarea id="outputText" rows="8" cols="50" readonly></textarea>
-        </div>
-    </div>
+    </header>
+
+    <main>
+        <section class="intro">
+            <h1>게임 이미지 분류</h1>
+            <p>
+                CNN(Convolutional Neural Network)을 활용하여
+                게임 이미지를 분석하고 분류합니다.
+            </p>
+        </section>
+
+        <section class="workspace">
+
+            
+            <!-- 이미지 업로드 -->
+            <div class="panel upload-panel">
+                <h2>이미지 업로드</h2>
+
+                <label for="fileInput" class="upload-area" id="uploadArea">
+
+                    <div class="upload-placeholder" id="uploadPlaceholder">
+                        <div class="upload-icon">＋</div>
+                        <p><strong>이미지를 업로드하세요</strong></p>
+                        <p>이미지를 여기에 드래그하거나 클릭하세요.</p>
+                        <p class="upload-format">PNG, JPG, JPEG, WEBP</p>
+                    </div>
+
+                    <img id="preview" alt="업로드 이미지 미리보기">
+                    <button id="removeImage" type="button">×</button>
+                </label>
+
+                <input
+                    type="file"
+                    id="fileInput"
+                    accept="image/png, image/jpeg, image/webp"
+                >
+
+                <p class="file-name" id="fileName">
+                    선택된 파일 없음
+                </p>
+
+                <button id="classifyButton" disabled>
+                    이미지 분류하기
+                </button>
+            </div>
+
+
+            <!-- 분류 결과 -->
+            <div class="panel result-panel">
+                <h2>분류 결과</h2>
+
+                <div class="result-content" id="resultContent">
+                    <div class="result-placeholder">
+                        <div class="result-icon">⌕</div>
+                        <p>아직 분석된 결과가 없습니다.</p>
+                        <p>이미지를 업로드하고 분류를 시작하세요.</p>
+                    </div>
+                </div>
+
+                <div class="loading" id="loading" hidden>
+                    <div class="spinner"></div>
+                    <p>이미지를 분석하고 있습니다...</p>
+                </div>
+
+                <div class="prediction" id="prediction" hidden>
+                    <p class="result-label">예측 클래스</p>
+                    <h3 id="predictedClass">-</h3>
+
+                    <div class="confidence-header">
+                        <span>신뢰도</span>
+                        <span id="confidenceValue">0%</span>
+                    </div>
+
+                    <div class="progress-bar">
+                        <div id="confidenceBar"></div>
+                    </div>
+
+                    <div class="other-results">
+                        <h4>클래스별 예측 확률</h4>
+                        <div id="probabilityList"></div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- 모델 정보 -->
+        <section class="panel model-panel">
+            <h2>모델 정보</h2>
+
+            <div class="model-info">
+                <div>
+                    <span class="info-label">모델</span>
+                    <strong>CNN</strong>
+                </div>
+
+                <div>
+                    <span class="info-label">구현 언어</span>
+                    <strong>Rust</strong>
+                </div>
+
+                <div>
+                    <span class="info-label">분류 방식</span>
+                    <strong>Image Classification</strong>
+                </div>
+
+                <div>
+                    <span class="info-label">상태</span>
+                    <strong id="modelStatus">연결 대기</strong>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>GAME CLASSIFIER · Powered by Rust & CNN</p>
+    </footer>
 </body>
 </html>

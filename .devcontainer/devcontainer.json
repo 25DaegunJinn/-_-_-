@@ -1,0 +1,11 @@
+{
+  "name": "Rust Development",
+  "postCreateCommand": "bash -c 'curl -sSf https://sh.''rustup.rs | sh -s -- -y --profile minimal'",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer"
+      ]
+    }
+  }
+}
