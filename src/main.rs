@@ -210,9 +210,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:8000")
-        .await
-        .unwrap();
+    let port: u16 = std::env::var("PORT")
+        .unwrap_or_else(|_| "10000".to_string())
+        .parse()?;
+
+    let listener = tokio::net::TcpListener::bind(
+        ("0.0.0.0", port)
+    ).await?;
 
     println!("Server running on port 8000");
 
