@@ -94,7 +94,7 @@ async function imagePreview(file) {
 }
 
 async function removeImage() {
-    document.getElementById("uploadPlaceholder").style.display = "block";
+    document.getElementById("uploadPlaceholder").style.display = "";
     document.getElementById("fileName").textContent = "선택된 파일 없음";
     removeButton.style.display = "none";
     preview.src = "";
