@@ -197,23 +197,13 @@ Softmax
 | 데이터 직렬화 | Serde |
 | 배포 | Render |
 
-## 8. 실행 화면
-
-### 초기 화면
-
-이미지를 업로드하기 전의 웹사이트 화면입니다.
-
-### 이미지 분류 결과
-
-이미지를 업로드하면 예측 클래스와 신뢰도, 클래스별 예측 확률을 확인할 수 있습니다.
-
-## 9. 배포
+## 8. 배포
 
 Render를 통해 웹 애플리케이션을 배포했습니다.
 
 **서비스 주소:** https://game-cnn.onrender.com
 
-## 10. 참고 자료
+## 9. 참고 자료
 
 - [Hugging Face - Gameplay Images Dataset](https://huggingface.co/datasets/Bingsu/Gameplay_Images)
 - [Kaggle - Gameplay Images](https://www.kaggle.com/datasets/aditmagotra/gameplay-images)
