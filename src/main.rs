@@ -1,226 +1,125 @@
-use axum::{
-    routing::get,
-    routing::post,
-    Router,
-    response::Html,
-    response::IntoResponse,
-    Json,
-    extract::Json as ExtractJson,
-};
-use axum::extract::{State, Multipart};
-use ndarray::Array4;
-use image::imageops::FilterType;
-use std::fs;
-use std::path::PathBuf;
-use std::sync::Arc;
-use tokio::sync::Mutex;
-use serde::{Deserialize, Serialize};
-use tower_http::services::ServeDir;
+use ndarray::{Array1, Zip};
+use rand::rngs::StdRng;
+use rand::SeedableRng;
+use rand_distr::{Distribution, Normal};
 
-use crate::cnn::model::{Config, Network, OptimizerKind};
-use crate::cnn::checkpoint::load_weights;
+fn run(t_max: f64, sigma: f64) -> (f64, f64, f64, f64) {
+    let mut ks = Vec::with_capacity(10);
+    let mut cs = Vec::with_capacity(10);
+    for seed in 0..10 {
+        let mut rng = StdRng::seed_from_u64(seed);
+        let (ts, xs) = make_data(20, t_max, sigma, &mut rng);
+        let (k, c) = fit(&ts, &xs);
+        ks.push(k);
+        cs.push(c);
+    }
+    let mean = |v: &Vec<f64>| v.iter().sum::<f64>() / v.len() as f64;
+    let sd = |v: &Vec<f64>| { 
+        let m = mean(v);
+        let n = v.len();
+        (v.iter().map(|x| (x - m).powf(2.0)).sum::<f64>() / (n - 1) as f64).sqrt()
+    };
+    (mean(&ks), sd(&ks), mean(&cs), sd(&cs))
+}
+fn main() {
+    for &t_max in &[2.0, 5.0, 10.0] {
+        for &sigma in &[0.01, 0.05, 0.1, 0.2] {
+            let (mk, sk, mc, sc) = run(t_max, sigma);
+            println!("| {} | {} | {:.4} ± {:.4} | {:.4} ± {:.4} |", t_max, sigma, mk, sk, mc, sc);
+        }
+    }
+}
 
-mod cnn;
+fn fit(ts: &[f64], xs: &[f64]) -> (f64, f64) {
+    let mut adam = Adam::new(0.01, 0.9, 0.999);
+    let mut p = vec![3.0, 0.1];
 
-#[derive(serde::Deserialize)]
-pub struct ModelConfig {
-    pub height: usize,
-    pub width: usize,
-    pub class_names: Vec<String>,
+    for _ in 1..=3000 {
+        let (dk, dc) = num_grad(p[0], p[1], &ts, &xs);
+        p = adam.update(Array1::from_vec(p), Array1::from_vec(vec![dk, dc])).to_vec();
+
+        p[1] = p[1].max(0.0);
+        let kmin = p[1] * p[1] / 4.0 + 1e-6;
+        if p[0] < kmin { p[0] = kmin; }
+    }
+
+    (p[0], p[1])
+}
+
+fn x_model(t: f64, k: f64, c: f64, m: f64) -> f64 {
+    let gamma = c / (2.0 * m);
+    let w_prime = (k/m - gamma * gamma).sqrt();
+    (-gamma * t).exp() * ((w_prime * t).cos() + gamma / w_prime * (w_prime * t).sin())
+}
+
+fn make_data(n: usize, t_max: f64, sigma: f64, rng: &mut StdRng) -> (Vec<f64>, Vec<f64>) {
+    let mut ts = Vec::with_capacity(n);
+    let mut xs = Vec::with_capacity(n);
+    let normal = Normal::new(0.0, sigma).unwrap();
+    for i in 0..n {
+        let t = t_max * i as f64 / (n - 1) as f64;
+        let noise = normal.sample(rng);
+        let x = x_model(t, 4.0, 0.4, 1.0) + noise;
+        ts.push(t);
+        xs.push(x);
+    }
+    (ts, xs)
+}
+
+fn loss(k: f64, c: f64, ts: &[f64], xs: &[f64]) -> f64 {
+    let mut sum = 0.0;
+    for (t, x) in ts.iter().zip(xs.iter()) {
+        sum += (x_model(*t, k, c, 1.0) - x).powf(2.0);
+    }
+    sum / ts.len() as f64
+}
+
+fn num_grad(k: f64, c: f64, ts: &[f64], xs: &[f64]) -> (f64, f64) {
+    let h = 1e-6;
+    let dk = (loss(k + h, c, ts, xs) - loss(k - h, c, ts, xs)) / (2.0 * h);
+    let dc = (loss(k, c + h, ts, xs) - loss(k, c - h, ts, xs)) / (2.0 * h);
+    (dk, dc)
 }
 
 #[derive(Clone)]
-struct AppState {
-    network: Arc<Mutex<Network>>,
-    height: usize,
-    width: usize,
-    class_names: Arc<Vec<String>>,
+pub struct Adam {
+    lr: f64,
+    beta1: f64,
+    beta2: f64,
+    mb: Option<Array1<f64>>,
+    vb: Option<Array1<f64>>,
+    t: i32,
 }
 
-#[derive(Deserialize)]
-struct InputData {
-    text: String,
-}
-
-#[derive(Serialize)]
-struct OutputData {
-    converted_text: String,
-}
-
-fn load_config() -> Result<ModelConfig, Box<dyn std::error::Error>> {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("config.json");
-
-    let contents = fs::read_to_string(path)?;
-    let config: ModelConfig = serde_json::from_str(&contents)?;
-
-    if config.height == 0 || config.width == 0 || config.class_names.is_empty() {
-        return Err("잘못된 모델 설정입니다.".into());
+impl Adam {
+    pub fn new(lr: f64, beta1: f64, beta2: f64) -> Self {
+        Self { lr, mb: None, vb: None, t: 0, beta1, beta2 }
     }
-
-    Ok(config)
-}
-
-async fn default_page() -> impl IntoResponse {
-    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("index.html");
-
-    let html = tokio::fs::read_to_string(&path)
-        .await
-        .expect("Unable to read file.");
-
-    Html(html)
-}
-
-#[derive(Serialize)]
-struct PredictionResponse {
-    class_name: String,
-    confidence: f32,
-    probabilities: Vec<ClassProbability>,
-}
-
-#[derive(Serialize)]
-struct ClassProbability {
-    class_name: String,
-    probability: f32,
-}
-
-async fn classify_handler(
-    State(state): State<AppState>,
-    mut multipart: Multipart,
-) -> Result<Json<PredictionResponse>, (axum::http::StatusCode, String)> {
-
-    // 1. 이미지 파일 받기
-    let mut image_bytes = None;
-
-    while let Some(field) = multipart.next_field().await
-        .map_err(|e| (axum::http::StatusCode::BAD_REQUEST, e.to_string()))?
-    {
-        if field.name() == Some("image") {
-            image_bytes = Some(
-                field.bytes().await
-                    .map_err(|e| (axum::http::StatusCode::BAD_REQUEST, e.to_string()))?
-            );
-            break;
+    fn update(&mut self, mut b: Array1<f64>, db: Array1<f64>) -> Array1<f64> {
+        if self.mb.is_none() {
+            self.mb = Some(Array1::zeros(b.dim()))
         }
-    }
-
-    let bytes = image_bytes.ok_or((
-        axum::http::StatusCode::BAD_REQUEST,
-        "이미지 파일이 없습니다.".to_string(),
-    ))?;
-
-    // 2. 이미지 디코딩 및 크기 조정
-    let img = image::load_from_memory(&bytes)
-        .map_err(|e| (axum::http::StatusCode::BAD_REQUEST, e.to_string()))?;
-
-    let img = img.resize_exact(
-        state.width as u32,
-        state.height as u32,
-        FilterType::Triangle,
-    ).to_rgb8();
-
-    // 3. ndarray로 변환
-    let mut input = Array4::<f32>::zeros((
-        1,
-        3,
-        state.height,
-        state.width,
-    ));
-
-    for y in 0..state.height {
-        for x in 0..state.width {
-            let pixel = img.get_pixel(x as u32, y as u32);
-
-            for c in 0..3 {
-                input[[0, c, y, x]] =
-                    pixel[c] as f32 / 255.0 - 0.5;
-            }
+        if self.vb.is_none() {
+            self.vb = Some(Array1::zeros(b.dim()))
         }
+
+        self.t += 1;
+
+        if let (Some(mb), Some(vb)) = (&mut self.mb, &mut self.vb) {
+            Zip::from(mb)
+                .and(vb)
+                .and(&mut b)
+                .and(&db)
+                .for_each(|m_val, v_val, b_val, &db_val| {
+                    *m_val = (self.beta1 * *m_val) + (1.0 - self.beta1) * db_val;
+                    *v_val = (self.beta2 * *v_val) + (1.0 - self.beta2) * (db_val * db_val);
+
+                    let m_hat = *m_val / (1.0 - self.beta1.powi(self.t));
+                    let v_hat = *v_val / (1.0 - self.beta2.powi(self.t));
+                    *b_val -= (self.lr * m_hat) / (v_hat.sqrt() + 1e-7);
+                });
+        }
+
+        b
     }
-
-    // 4. CNN 예측
-    let mut network = state.network.lock().await;
-    let predictions = network.predict(input.into_dyn());
-
-    let row = predictions.row(0);
-
-    let (class_index, &confidence) = row.iter()
-        .enumerate()
-        .max_by(|a, b| a.1.total_cmp(b.1))
-        .unwrap();
-
-    let probabilities = row.iter()
-        .enumerate()
-        .map(|(i, &probability)| ClassProbability {
-            class_name: state.class_names[i].clone(),
-            probability,
-        })
-        .collect();
-
-    Ok(Json(PredictionResponse {
-        class_name: state.class_names[class_index].clone(),
-        confidence,
-        probabilities,
-    }))
-}
-
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let model_config = load_config()?;
-
-    let mut config = Config::default();
-    config.optimizer = OptimizerKind::Adam;
-    config.lr = 0.001;
-    config.lr_schedule = crate::cnn::model::LrSchedule::Cosine;
-    config.lambda1 = 0.0;
-    config.lambda2 = 0.0;
-    config.drop_ratio = 0.5;
-
-    let mut network = Network::new(config);
-
-    network.set_cnn(model_config.height, model_config.width);
-
-    let weights_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("artifacts")
-        .join("model_weights.bin");
-
-    load_weights(&mut network, &weights_path, &model_config)?;
-
-    println!("Trained model loaded successfully.");
-
-    let state = AppState {
-        network: Arc::new(Mutex::new(network)),
-        height: model_config.height,
-        width: model_config.width,
-        class_names: Arc::new(model_config.class_names),
-    };
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-
-    let app = Router::new()
-        .route("/", get(default_page))
-        .route("/api/classify", post(classify_handler))
-        .nest_service(
-            "/css",
-            ServeDir::new(root.join("css"))
-        )
-        .nest_service(
-            "/js",
-            ServeDir::new(root.join("js"))
-        )
-        .with_state(state);
-
-    let port: u16 = std::env::var("PORT")
-        .unwrap_or_else(|_| "10000".to_string())
-        .parse()?;
-
-    let listener = tokio::net::TcpListener::bind(
-        ("0.0.0.0", port)
-    ).await?;
-
-    println!("Server running on port 8000");
-
-    axum::serve(listener, app).await?;
-
-    Ok(())
 }

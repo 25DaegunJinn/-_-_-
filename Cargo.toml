@@ -7,7 +7,8 @@ edition = "2024"
 axum = { version = "0.8.9", features = ["multipart"] }
 image = "0.25"
 ndarray = "0.17.2"
-rand = "0.10.4"
+rand = "0.8"
+rand_distr = "0.4"
 serde_json = "1"
 serde = { version = "1.0.229", features = ["derive"] }
 tokio = { version = "1.54.1", features = ["full"] }
